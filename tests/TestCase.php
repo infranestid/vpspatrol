@@ -7,6 +7,14 @@ use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Allow Inertia route tests to run in CI without requiring a prior `npm run build`
+        $this->withoutVite();
+    }
+
     /**
      * Safety guard: refuse to execute RefreshDatabase or any test traits if
      * Laravel is pointing at a non-SQLite in-memory database (e.g. when
