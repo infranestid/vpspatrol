@@ -6,6 +6,17 @@ VPSPatrol collects installed package lists (`dpkg`, `rpm`, `apk`) and basic secu
 
 > Looking for a managed version? A hosted cloud edition is in development at [vpspatrol.com](https://vpspatrol.com).
 
+## Screenshots
+
+### Fleet Security Overview & Cyber Risk Index
+![Fleet Security Overview](docs/screenshots/dashboard.jpg)
+
+### Global CVE Explorer (Blast Radius & EPSS Prioritization)
+![Global CVE Explorer](docs/screenshots/cve-explorer.jpg)
+
+### Server Detail, Security Hygiene & Auto-Remediation
+![Server Detail](docs/screenshots/server-detail.jpg)
+
 ## What it does
 
 - **Zero-daemon collection**: No background service eating RAM on your VPS nodes. Runs via cron (`vpspatrol-agent.sh`) or agentless over SSH with Ansible (`ansible/agentless-scan.yml`). Read-only on target hosts.
