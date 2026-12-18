@@ -1,7 +1,8 @@
 FROM php:8.4-cli-alpine
 
-# Install system dependencies & PHP extensions for Laravel 13 + PostgreSQL + Redis + OPcache
-RUN apk add --no-cache \
+# Upgrade base Alpine packages (patches OS-level CVEs) & install PHP extensions
+RUN apk upgrade --no-cache \
+    && apk add --no-cache \
     bash \
     curl \
     git \
