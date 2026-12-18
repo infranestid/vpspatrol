@@ -1,0 +1,67 @@
+---
+# Mode 1 (Recommended): Deploy lightweight VPSPatrol push agent with Auto-Enrollment & Cron Jitter
+# Usage:
+#   ansible-playbook -i ansible/inventory.example.ini ansible/deploy-agent.yml
+
+- name: Deploy VPSPatrol Lightweight Fleet Agent
+  hosts: vps_fleet
+  become: true
+  vars:
+    vpspatrol_url: "http://localhost:8000"
+    vpspatrol_enrollment_key: ""
+    vpspatrol_cron_hour: "*/6"
+
+  tasks:
+    - name: Ensure curl and bash are installed
+      ansible.builtin.package:
+        name:
+          - curl
+          - bash
+        state: present
+
+    - name: Create secure VPSPatrol config directory
+      ansible.builtin.file:
+        path: /etc/vpspatrol
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Write VPSPatrol base configuration (without storing enrollment key permanently)
+      ansible.builtin.copy:
+        dest: /etc/vpspatrol/config.env
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          VPSPATROL_URL="{{ vpspatrol_url }}"
+
+    - name: Install global VPSPatrol agent script
+      ansible.builtin.copy:
+        src: files/vpspatrol-agent.sh
+        dest: /usr/local/bin/vpspatrol-agent.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Check if per-server Sanctum token already exists
+      ansible.builtin.stat:
+        path: /etc/vpspatrol/token
+      register: token_stat
+
+    - name: Auto-enroll server and run initial package scan
+      ansible.builtin.command: /usr/local/bin/vpspatrol-agent.sh
+      environment:
+        VPSPATROL_URL: "{{ vpspatrol_url }}"
+        VPSPATROL_ENROLLMENT_KEY: "{{ vpspatrol_enrollment_key }}"
+      when: not token_stat.stat.exists
+      register: initial_enroll
+      changed_when: true
+
+    - name: Schedule periodic CVE inventory scan with deterministic per-host minute jitter
+      ansible.builtin.cron:
+        name: "VPSPatrol CVE package inventory"
+        user: root
+        minute: "{{ 59 | random(seed=inventory_hostname) }}"
+        hour: "{{ vpspatrol_cron_hour }}"
+        job: "/usr/local/bin/vpspatrol-agent.sh >/var/log/vpspatrol-agent.log 2>&1"

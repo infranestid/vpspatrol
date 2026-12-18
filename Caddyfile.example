@@ -1,0 +1,5 @@
+# Replace with your public domain for automatic Let's Encrypt HTTPS
+vpspatrol.yourdomain.com {
+    encode gzip zstd
+    reverse_proxy app:8000
+}

@@ -1,0 +1,46 @@
+/vendor/
+/node_modules/
+/public/build/
+/public/hot
+/public/storage
+
+# Environment & secrets (never commit live configs)
+.env
+.env.*
+!.env.example
+/Caddyfile
+/ansible/inventory.ini
+*.key
+*.pem
+*.bak
+*.sqlite
+*.sqlite3
+
+# Internal planning notes & AI / IDE local directories
+/ROADMAP.md
+/.gemini/
+/.antigravity/
+/.agent/
+/.claude/
+/.cursor/
+/.idea/
+/.vscode/
+
+# Framework caches, logs & runtime data
+.phpunit.result.cache
+/storage/*.key
+/storage/app/osv-mirror/
+/storage/framework/cache/data/*
+!/storage/framework/cache/data/.gitignore
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+/storage/logs/*.log
+/bootstrap/cache/*
+!/bootstrap/cache/.gitignore
+
+# OS junk
+.DS_Store
+Thumbs.db
+*.log

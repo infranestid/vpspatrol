@@ -1,0 +1,84 @@
+---
+# Mode 2 (Pure Agentless): Collect package inventory over SSH via Ansible package_facts
+# and push directly from the Ansible control node to VPSPatrol. Leaves 0 files on target VPS.
+#
+# Usage:
+#   ansible-playbook -i ansible/inventory.example.ini ansible/agentless-scan.yml
+
+- name: Agentless VPSPatrol CVE Inventory Push
+  hosts: vps_fleet
+  gather_facts: true
+  vars:
+    vpspatrol_url: "http://localhost:8000"
+    vpspatrol_enrollment_key: ""
+
+  tasks:
+    - name: Gather installed package facts over SSH
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Build normalized package list for VPSPatrol API
+      ansible.builtin.set_fact:
+        vpspatrol_packages: >-
+          {%- set out = [] -%}
+          {%- for pkg_name, pkg_list in ansible_facts.packages.items() -%}
+            {%- for pkg in pkg_list -%}
+              {%- set _ = out.append({
+                'name': pkg.name | default(pkg_name),
+                'version': pkg.version | string,
+                'architecture': pkg.arch | default(ansible_architecture),
+                'source_package': pkg.source | default(pkg.name | default(pkg_name))
+              }) -%}
+            {%- endfor -%}
+          {%- endfor -%}
+          {{ out }}
+
+    - name: Enroll or issue fresh scoped token for this host from control node
+      ansible.builtin.uri:
+        url: "{{ vpspatrol_url }}/api/v1/enroll"
+        method: POST
+        headers:
+          X-Enrollment-Key: "{{ vpspatrol_enrollment_key }}"
+          Accept: "application/json"
+        body_format: json
+        body:
+          hostname: "{{ ansible_fqdn | default(inventory_hostname) }}"
+          name: "{{ inventory_hostname }}"
+          ip_address: "{{ ansible_default_ipv4.address | default(omit) }}"
+          os_distro: "{{ ansible_distribution | lower }}"
+          os_version: "{{ ansible_distribution_version }}"
+          kernel_version: "{{ ansible_kernel }}"
+          architecture: "{{ ansible_architecture }}"
+          package_manager: >-
+            {{ 'dpkg' if ansible_pkg_mgr == 'apt' else ('apk' if ansible_pkg_mgr == 'apk' else 'rpm') }}
+          rotate_token: true
+        status_code: [200, 201]
+      delegate_to: localhost
+      register: enroll_result
+      no_log: true
+
+    - name: Push package snapshot to VPSPatrol /api/v1/ingest
+      ansible.builtin.uri:
+        url: "{{ vpspatrol_url }}/api/v1/ingest"
+        method: POST
+        headers:
+          Authorization: "Bearer {{ enroll_result.json.token }}"
+          Accept: "application/json"
+        body_format: json
+        body:
+          hostname: "{{ ansible_fqdn | default(inventory_hostname) }}"
+          ip_address: "{{ ansible_default_ipv4.address | default(omit) }}"
+          os_distro: "{{ ansible_distribution | lower }}"
+          os_version: "{{ ansible_distribution_version }}"
+          kernel_version: "{{ ansible_kernel }}"
+          architecture: "{{ ansible_architecture }}"
+          package_manager: >-
+            {{ 'dpkg' if ansible_pkg_mgr == 'apt' else ('apk' if ansible_pkg_mgr == 'apk' else 'rpm') }}
+          packages: "{{ vpspatrol_packages }}"
+        status_code: [200, 202]
+      delegate_to: localhost
+      register: ingest_result
+
+    - name: Show ingest status per host
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} -> {{ ingest_result.json.status }} ({{ ingest_result.json.packages_ingested }} packages, scan={{ ingest_result.json.scan_status }})"
