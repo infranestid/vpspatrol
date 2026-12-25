@@ -197,7 +197,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
             <div className="relative flex min-h-screen">
                 {/* Sticky Full-Height Sidebar */}
-                <aside className="hidden w-64 shrink-0 border-r border-slate-800/80 bg-slate-950/95 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+                <aside className="hidden w-[272px] shrink-0 border-r border-slate-800/80 bg-slate-950/95 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
                     {/* Brand Header */}
                     <div className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-800/80 px-5">
                         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-500/15 ring-1 ring-cyan-500/40">
@@ -375,7 +375,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                         </div>
                     </header>
 
-                    <main className="mx-auto w-full max-w-7xl flex-1 p-5 sm:p-8">
+                    <main className="mx-auto w-full max-w-[1440px] flex-1 px-5 py-5 sm:px-6 sm:py-6">
                         {flash?.success && (
                             <div className="mb-5 flex items-center gap-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
                                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />

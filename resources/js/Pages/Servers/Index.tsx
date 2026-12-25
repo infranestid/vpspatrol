@@ -131,12 +131,12 @@ export default function ServersIndex({
                         <table className="w-full text-left text-sm">
                             <thead>
                                 <tr className="border-b border-slate-800/80 text-xs uppercase tracking-wider text-slate-400">
-                                    <th className="px-5 py-3 font-medium">Server</th>
-                                    <th className="px-5 py-3 font-medium">Status</th>
-                                    <th className="px-5 py-3 font-medium">Packages</th>
-                                    <th className="px-5 py-3 font-medium">Findings</th>
-                                    <th className="px-5 py-3 font-medium">Last Check-in</th>
-                                    <th className="px-5 py-3 text-right font-medium">Actions</th>
+                                    <th className="whitespace-nowrap px-5 py-3 font-medium">Server</th>
+                                    <th className="whitespace-nowrap px-5 py-3 font-medium">Status</th>
+                                    <th className="whitespace-nowrap px-5 py-3 font-medium">Packages</th>
+                                    <th className="whitespace-nowrap px-5 py-3 font-medium">Findings</th>
+                                    <th className="whitespace-nowrap px-5 py-3 font-medium">Last Check-in</th>
+                                    <th className="whitespace-nowrap px-5 py-3 text-right font-medium">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-800/60">
@@ -197,14 +197,18 @@ export default function ServersIndex({
                                                     kev={server.kev_count}
                                                 />
                                             </td>
-                                            <td className="px-5 py-3.5 font-mono text-xs text-slate-400">
+                                            <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-400">
                                                 {formatRelativeTime(server.last_seen_at)}
                                             </td>
-                                            <td className="px-5 py-3.5 text-right">
-                                                <div className="inline-flex items-center gap-1.5">
+                                            <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                                                <div className="inline-flex flex-nowrap items-center gap-1.5">
                                                     <Link href={`/servers/${server.id}`}>
-                                                        <Button size="sm" variant="secondary">
-                                                            <KeyRound className="h-3.5 w-3.5" />
+                                                        <Button
+                                                            size="sm"
+                                                            variant="secondary"
+                                                            className="whitespace-nowrap"
+                                                        >
+                                                            <KeyRound className="h-3.5 w-3.5 shrink-0" />
                                                             Agent &amp; CVEs
                                                         </Button>
                                                     </Link>

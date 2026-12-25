@@ -281,11 +281,11 @@ export default function VulnerabilitiesIndex({
                             <thead>
                                 <tr className="border-b border-slate-800/80 text-xs uppercase tracking-wider text-slate-400">
                                     <th className="w-8 px-3 py-3" />
-                                    <th className="px-4 py-3 font-medium">CVE / Advisory</th>
-                                    <th className="px-4 py-3 font-medium">Severity &amp; CVSS</th>
-                                    <th className="px-4 py-3 font-medium">Packages</th>
-                                    <th className="px-4 py-3 font-medium">Blast Radius</th>
-                                    <th className="px-4 py-3 text-right font-medium">Triage</th>
+                                    <th className="whitespace-nowrap px-4 py-3 font-medium">CVE / Advisory</th>
+                                    <th className="whitespace-nowrap px-4 py-3 font-medium">Severity &amp; CVSS</th>
+                                    <th className="whitespace-nowrap px-4 py-3 font-medium">Packages</th>
+                                    <th className="whitespace-nowrap px-4 py-3 font-medium">Blast Radius</th>
+                                    <th className="whitespace-nowrap px-4 py-3 text-right font-medium">Triage</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-800/60">
@@ -398,15 +398,15 @@ export default function VulnerabilitiesIndex({
                                                         </div>
                                                     </td>
 
-                                                    <td className="px-4 py-3.5 align-top">
+                                                    <td className="whitespace-nowrap px-4 py-3.5 align-top">
                                                         <button
                                                             type="button"
                                                             onClick={() =>
                                                                 toggleExpand(cve.cve_db_id)
                                                             }
-                                                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700/80 bg-slate-900 px-2 py-1 font-mono text-xs text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300 cursor-pointer"
+                                                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-900 px-2 py-1 font-mono text-xs text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300 cursor-pointer"
                                                         >
-                                                            <Layers className="h-3.5 w-3.5 text-cyan-400" />
+                                                            <Layers className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
                                                             {cve.affected_servers_count}{' '}
                                                             {cve.affected_servers_count === 1
                                                                 ? 'server'
@@ -431,10 +431,11 @@ export default function VulnerabilitiesIndex({
                                                         </div>
                                                     </td>
 
-                                                    <td className="px-4 py-3.5 align-top text-right">
+                                                    <td className="whitespace-nowrap px-4 py-3.5 align-top text-right">
                                                         <Button
                                                             size="sm"
                                                             variant="outline"
+                                                            className="whitespace-nowrap"
                                                             onClick={() =>
                                                                 setTriageTarget({
                                                                     mode: 'bulk',
@@ -445,7 +446,7 @@ export default function VulnerabilitiesIndex({
                                                                 })
                                                             }
                                                         >
-                                                            <SlidersHorizontal className="h-3.5 w-3.5" />
+                                                            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
                                                             Bulk Triage
                                                         </Button>
                                                     </td>

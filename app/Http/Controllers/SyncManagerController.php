@@ -14,9 +14,11 @@ use Illuminate\Http\Request;
 class SyncManagerController extends Controller
 {
     public const SUPPORTED_ECOSYSTEMS = [
+        'Ubuntu:26.04:LTS',
         'Ubuntu:24.04:LTS',
         'Ubuntu:22.04:LTS',
         'Ubuntu:20.04:LTS',
+        'Debian:13',
         'Debian:12',
         'Debian:11',
         'Alpine:v3.21',

@@ -59,6 +59,6 @@ return [
     | Servers that haven't reported within this many minutes are considered offline.
     | Set VPSPATROL_ENROLLMENT_KEY to allow fleet auto-registration via /api/v1/enroll.
     */
-    'server_offline_minutes' => (int) env('SERVER_OFFLINE_MINUTES', 60),
+    'server_offline_minutes' => (int) env('SERVER_OFFLINE_MINUTES', 420),
     'enrollment_key' => env('VPSPATROL_ENROLLMENT_KEY'),
 ];

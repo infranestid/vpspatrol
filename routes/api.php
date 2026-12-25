@@ -18,8 +18,10 @@ Route::prefix('v1')->group(function (): void {
 
     // Sanctum-authenticated endpoints
     Route::middleware('auth:sanctum')->group(function (): void {
-        // Agent ingest (per-server Sanctum token)
-        Route::post('/ingest', IngestController::class)->name('api.v1.ingest');
+        // Agent ingest (per-server Sanctum token, rate-limited per server/IP)
+        Route::post('/ingest', IngestController::class)
+            ->middleware('throttle:120,1')
+            ->name('api.v1.ingest');
 
         // Read-only integration API (User Personal API token)
         Route::middleware('throttle:60,1')->group(function (): void {

@@ -24,7 +24,7 @@ Schedule::command('app:sync-epss')
 
 // Mark servers offline if they have not checked in within the configured threshold
 Schedule::call(function (): void {
-    $thresholdMinutes = (int) config('vpspatrol.server_offline_minutes', 60);
+    $thresholdMinutes = (int) config('vpspatrol.server_offline_minutes', 420);
 
     Server::where('status', 'online')
         ->where('last_seen_at', '<', now()->subMinutes($thresholdMinutes))

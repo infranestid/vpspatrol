@@ -235,7 +235,7 @@ export function ServerCveBreakdown({
     }
 
     return (
-        <div className="flex flex-wrap items-center gap-1.5 font-mono">
+        <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap font-mono">
             {kev > 0 && (
                 <Badge variant="kev" title={`${kev} CISA KEV exploited vulnerabilities`}>
                     <Flame className="h-3 w-3 text-red-400" />

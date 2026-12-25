@@ -60,9 +60,11 @@ class CveMatcherService
         }
 
         // Offline-first check: use local PostgreSQL OSV mirror when available (0 external API calls!)
+        // Check both exact ecosystem (e.g. Ubuntu:22.04:LTS) and parent ecosystem (e.g. Ubuntu)
         $matchMode = (string) config('vpspatrol.osv.match_mode', 'local_first');
+        $mirrorCandidates = array_values(array_unique([$ecosystem, explode(':', $ecosystem)[0]]));
         $hasLocalMirror = $matchMode !== 'live_api'
-            && OsvMirrorSync::where('ecosystem', $ecosystem)->where('status', 'ready')->exists();
+            && OsvMirrorSync::whereIn('ecosystem', $mirrorCandidates)->where('status', 'ready')->exists();
 
         if ($hasLocalMirror) {
             return $this->matchForServerOffline($server, $packages, $ecosystem);

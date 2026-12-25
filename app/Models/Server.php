@@ -209,7 +209,7 @@ class Server extends Model
             return false;
         }
 
-        $thresholdMinutes = (int) config('vpspatrol.server_offline_minutes', 60);
+        $thresholdMinutes = (int) config('vpspatrol.server_offline_minutes', 420);
 
         return $this->last_seen_at->greaterThanOrEqualTo(now()->subMinutes($thresholdMinutes));
     }

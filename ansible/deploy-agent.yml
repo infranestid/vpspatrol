@@ -34,7 +34,7 @@
         group: root
         mode: "0600"
         content: |
-          VPSPATROL_URL="{{ vpspatrol_url }}"
+          VPSPATROL_URL='{{ vpspatrol_url }}'
 
     - name: Install global VPSPatrol agent script
       ansible.builtin.copy:
@@ -58,10 +58,14 @@
       register: initial_enroll
       changed_when: true
 
-    - name: Schedule periodic CVE inventory scan with deterministic per-host minute jitter
-      ansible.builtin.cron:
-        name: "VPSPatrol CVE package inventory"
-        user: root
-        minute: "{{ 59 | random(seed=inventory_hostname) }}"
-        hour: "{{ vpspatrol_cron_hour }}"
-        job: "/usr/local/bin/vpspatrol-agent.sh >/var/log/vpspatrol-agent.log 2>&1"
+    - name: Configure /etc/cron.d/vpspatrol with per-host minute jitter and @reboot check-in
+      ansible.builtin.copy:
+        dest: /etc/cron.d/vpspatrol
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          SHELL=/bin/bash
+          PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+          {{ 59 | random(seed=inventory_hostname) }} {{ vpspatrol_cron_hour }} * * * root /usr/local/bin/vpspatrol-agent.sh >/var/log/vpspatrol-agent.log 2>&1
+          @reboot root sleep 30 && /usr/local/bin/vpspatrol-agent.sh >/var/log/vpspatrol-agent.log 2>&1

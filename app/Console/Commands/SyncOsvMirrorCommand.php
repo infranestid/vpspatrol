@@ -66,9 +66,11 @@ class SyncOsvMirrorCommand extends Command
     ): bool {
         $baseUrl = rtrim((string) config('vpspatrol.osv.mirror_base_url', 'https://osv-vulnerabilities.storage.googleapis.com'), '/');
         $url = "{$baseUrl}/".rawurlencode($ecosystem).'/all.zip';
+        $parentEcosystem = str_contains($ecosystem, ':') ? explode(':', $ecosystem, 2)[0] : null;
+        $usedParentFallback = false;
 
         $syncRecord = OsvMirrorSync::firstOrCreate(
-            ['ecosystem' => $ecosystem],
+            ['ecosystem' => mb_substr($ecosystem, 0, 128)],
             ['status' => 'pending']
         );
 
@@ -86,6 +88,21 @@ class SyncOsvMirrorCommand extends Command
                 ->withHeaders($headers)
                 ->withOptions(['sink' => $zipPath])
                 ->get($url);
+
+            // Automatic Parent-Archive Fallback on HTTP 404 (e.g. AlmaLinux:9 -> AlmaLinux/all.zip)
+            if ($response->status() === 404 && $parentEcosystem !== null && $parentEcosystem !== '') {
+                @unlink($zipPath);
+                $fallbackUrl = "{$baseUrl}/".rawurlencode($parentEcosystem).'/all.zip';
+                $this->warn("  -> HTTP 404 for [{$ecosystem}]. Falling back to parent archive [{$parentEcosystem}] ({$fallbackUrl}) ...");
+
+                $response = Http::timeout(600)
+                    ->withHeaders($headers)
+                    ->withOptions(['sink' => $zipPath])
+                    ->get($fallbackUrl);
+
+                $url = $fallbackUrl;
+                $usedParentFallback = true;
+            }
 
             if ($response->status() === 304) {
                 $this->info("  -> [{$ecosystem}] is already up to date (ETag unchanged).");
@@ -134,20 +151,27 @@ class SyncOsvMirrorCommand extends Command
                     continue;
                 }
 
-                $osvId = (string) $data['id'];
-                $primaryCveId = $matcher->extractPrimaryCveId($data) ?? $osvId;
+                $affectedRows = $this->extractAffectedRows($data, $ecosystem);
+
+                // When indexing from a shared parent archive, skip advisories unrelated to the target version
+                if ($usedParentFallback && empty($affectedRows)) {
+                    continue;
+                }
+
+                $osvId = mb_substr((string) $data['id'], 0, 64);
+                $primaryCveId = mb_substr((string) ($matcher->extractPrimaryCveId($data) ?? $osvId), 0, 64);
                 $metrics = $matcher->extractOsvSeverityAndCvss($data);
 
                 $advisoriesBatch[] = [
                     'osv_id' => $osvId,
                     'cve_id' => $primaryCveId,
-                    'ecosystem_group' => $ecosystem,
-                    'summary' => $data['summary'] ?? null,
+                    'ecosystem_group' => mb_substr($ecosystem, 0, 128),
+                    'summary' => isset($data['summary']) ? mb_substr((string) $data['summary'], 0, 2000) : null,
                     'description' => isset($data['details']) ? mb_substr((string) $data['details'], 0, 8000) : null,
                     'severity' => $metrics['severity'],
                     'cvss_score' => $metrics['score'],
-                    'cvss_vector' => $metrics['vector'],
-                    'cvss_version' => $metrics['version'],
+                    'cvss_vector' => $metrics['vector'] ? mb_substr((string) $metrics['vector'], 0, 128) : null,
+                    'cvss_version' => $metrics['version'] ? mb_substr((string) $metrics['version'], 0, 16) : null,
                     'aliases' => json_encode(array_values(array_unique(array_merge(
                         $data['aliases'] ?? [],
                         $data['upstream'] ?? []
@@ -159,7 +183,6 @@ class SyncOsvMirrorCommand extends Command
                     'updated_at' => $now,
                 ];
 
-                $affectedRows = $this->extractAffectedRows($data, $ecosystem);
                 if (! empty($affectedRows)) {
                     $affectedByOsvId[$osvId] = $affectedRows;
                 }
@@ -234,6 +257,9 @@ class SyncOsvMirrorCommand extends Command
                 continue;
             }
 
+            $safeEco = mb_substr($pkgEco, 0, 255);
+            $safePkg = mb_substr($pkgName, 0, 255);
+
             $exactVersions = is_array($affected['versions'] ?? null) && ! empty($affected['versions'])
                 ? array_values($affected['versions'])
                 : null;
@@ -241,8 +267,8 @@ class SyncOsvMirrorCommand extends Command
             $ranges = $affected['ranges'] ?? [];
             if (empty($ranges) && $exactVersions !== null) {
                 $rows[] = [
-                    'ecosystem' => $pkgEco,
-                    'package_name' => $pkgName,
+                    'ecosystem' => $safeEco,
+                    'package_name' => $safePkg,
                     'introduced_version' => null,
                     'fixed_version' => null,
                     'affected_versions' => json_encode($exactVersions),
@@ -256,13 +282,13 @@ class SyncOsvMirrorCommand extends Command
 
                 foreach ($range['events'] ?? [] as $event) {
                     if (isset($event['introduced'])) {
-                        $currentIntroduced = (string) $event['introduced'];
+                        $currentIntroduced = mb_substr((string) $event['introduced'], 0, 128);
                     } elseif (isset($event['fixed'])) {
                         $rows[] = [
-                            'ecosystem' => $pkgEco,
-                            'package_name' => $pkgName,
+                            'ecosystem' => $safeEco,
+                            'package_name' => $safePkg,
                             'introduced_version' => $currentIntroduced ?? '0',
-                            'fixed_version' => (string) $event['fixed'],
+                            'fixed_version' => mb_substr((string) $event['fixed'], 0, 128),
                             'affected_versions' => $exactVersions ? json_encode($exactVersions) : null,
                         ];
                         $currentIntroduced = null;
@@ -272,8 +298,8 @@ class SyncOsvMirrorCommand extends Command
 
                 if ($currentIntroduced !== null && ! $emitted) {
                     $rows[] = [
-                        'ecosystem' => $pkgEco,
-                        'package_name' => $pkgName,
+                        'ecosystem' => $safeEco,
+                        'package_name' => $safePkg,
                         'introduced_version' => $currentIntroduced,
                         'fixed_version' => null,
                         'affected_versions' => $exactVersions ? json_encode($exactVersions) : null,
